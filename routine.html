@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ルーティン">
+  <meta name="theme-color" content="#0F172A">
+  <title>毎日のルーティン</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: #0F172A;
+      color: #E2E8F0;
+      font-family: -apple-system, 'Helvetica Neue', sans-serif;
+      min-height: 100vh;
+      padding-bottom: env(safe-area-inset-bottom, 40px);
+    }
+
+    /* ── HEADER ── */
+    #header { padding: 52px 20px 20px; background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%); }
+    #header-inner { max-width: 480px; margin: 0 auto; }
+    #header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    #eyebrow { font-size: 11px; letter-spacing: 3px; color: #64748B; margin-bottom: 6px; }
+    #title { font-size: 22px; font-weight: 800; color: #F8FAFC; line-height: 1.3; }
+    #subtitle { font-size: 13px; color: #64748B; margin-top: 4px; }
+    #streak-badge { background: linear-gradient(135deg,#F59E0B,#EF4444); border-radius: 12px; padding: 6px 12px; text-align: center; display: none; }
+    #streak-num { font-size: 18px; font-weight: 800; }
+    #streak-label { font-size: 10px; opacity: 0.9; }
+    #progress-wrap { margin-top: 18px; }
+    #progress-row { display: flex; justify-content: space-between; font-size: 12px; color: #64748B; margin-bottom: 6px; }
+    #progress-pct { font-weight: 700; }
+    #progress-track { height: 8px; background: #1E293B; border-radius: 99px; overflow: hidden; }
+    #progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg,#3B82F6,#8B5CF6); border-radius: 99px; transition: width 0.5s cubic-bezier(.4,0,.2,1); }
+
+    /* ── MAIN TABS (チェック / カレンダー) ── */
+    #main-tabs { max-width: 480px; margin: 16px auto 0; padding: 0 16px; }
+    #main-tab-inner { display: flex; background: #1E293B; border-radius: 14px; padding: 4px; gap: 4px; }
+    .main-tab-btn {
+      flex: 1; padding: 10px; border: none; border-radius: 10px; cursor: pointer;
+      font-weight: 700; font-size: 13px; color: #475569; background: transparent;
+      transition: all 0.2s; font-family: inherit;
+    }
+    .main-tab-btn.active { background: #334155; color: #F1F5F9; }
+
+    /* ── CHECKLIST VIEW ── */
+    #checklist-view { display: block; }
+    #sub-tabs { max-width: 480px; margin: 12px auto 0; padding: 0 16px; }
+    #sub-tab-inner { display: flex; background: #1E293B; border-radius: 12px; padding: 4px; gap: 4px; }
+    .tab-btn { flex:1; padding:9px; border:none; border-radius:8px; cursor:pointer; font-weight:700; font-size:13px; color:#475569; background:transparent; transition:all 0.2s; font-family:inherit; }
+    .tab-btn.active-morning { background: linear-gradient(135deg,#F97316,#FBBF24); color:white; }
+    .tab-btn.active-night   { background: linear-gradient(135deg,#3B82F6,#8B5CF6); color:white; }
+    #list { max-width:480px; margin:12px auto 0; padding:0 16px; }
+    .item { display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:14px; margin-bottom:8px; cursor:pointer; background:#1E293B; border:1.5px solid transparent; transition:all 0.25s cubic-bezier(.4,0,.2,1); user-select:none; }
+    .item.done { background:#0F2A1A; border-color:#166534; opacity:0.78; }
+    .item.pop  { transform:scale(1.02); border-color:#60A5FA; }
+    .check { width:28px; height:28px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; border:2px solid #334155; font-size:15px; color:white; transition:all 0.25s; background:transparent; }
+    .item.done .check { background:#22C55E; border-color:#22C55E; }
+    .item-icon { font-size:22px; flex-shrink:0; }
+    .item-body { flex:1; min-width:0; }
+    .item-title { font-weight:700; font-size:14px; color:#F1F5F9; }
+    .item.done .item-title { text-decoration:line-through; text-decoration-color:#166534; color:#4ADE80; }
+    .item-time { font-size:11px; color:#475569; margin-top:2px; }
+    .item-tag { font-size:10px; font-weight:600; padding:2px 8px; border-radius:20px; flex-shrink:0; }
+    #actions { max-width:480px; margin:20px auto 0; padding:0 16px; display:flex; gap:10px; }
+    .action-btn { flex:1; padding:12px; background:transparent; border:1px solid #334155; border-radius:12px; color:#475569; cursor:pointer; font-size:13px; font-weight:600; font-family:inherit; transition:all 0.2s; }
+
+    /* ── CALENDAR VIEW ── */
+    #calendar-view { display: none; max-width: 480px; margin: 0 auto; padding: 0 16px 20px; }
+    #cal-card { background: #FFFFFF; border-radius: 20px; padding: 16px; margin-top: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.13); }
+    #cal-header { display: flex; align-items: center; justify-content: space-between; padding: 0 0 12px; }
+    #cal-month-label { font-size: 17px; font-weight: 800; color: #1E293B; }
+    .cal-nav { background: #F1F5F9; border: none; color: #64748B; font-size: 18px; width: 36px; height: 36px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-family: inherit; }
+    #cal-legend { display: flex; gap: 10px; padding: 0 0 12px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #64748B; }
+    .legend-dot { width: 18px; height: 18px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+    #cal-dow { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; margin-bottom: 4px; }
+    .cal-dow-cell { text-align: center; font-size: 11px; color: #94A3B8; padding: 4px 0; }
+    #cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+    .cal-cell {
+      aspect-ratio: 1; border-radius: 10px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; position: relative;
+      font-size: 13px; font-weight: 600; color: #CBD5E1; background: #F8FAFC;
+      cursor: default; user-select: none;
+    }
+    .cal-cell.today { border: 2px solid #3B82F6; color: #3B82F6; }
+    .cal-cell.empty { background: transparent; }
+    .cal-cell.grade-perfect { background: #DCFCE7; color: #15803D; }
+    .cal-cell.grade-great   { background: #D1FAE5; color: #047857; }
+    .cal-cell.grade-ok      { background: #FEF9C3; color: #A16207; }
+    .cal-cell.grade-low     { background: #FEE2E2; color: #B91C1C; }
+    .cal-mark { font-size: 14px; line-height: 1; margin-bottom: 1px; }
+    .cal-num  { font-size: 11px; line-height: 1; }
+
+    /* ── CALENDAR SUMMARY ── */
+    #cal-summary { background: #F8FAFC; border-radius: 14px; padding: 16px; margin-top: 12px; border: 1px solid #E2E8F0; }
+    #cal-summary-title { font-size: 12px; letter-spacing: 2px; color: #94A3B8; margin-bottom: 12px; font-weight: 700; }
+    #cal-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+    .cal-stat { text-align: center; }
+    .cal-stat-num { font-size: 22px; font-weight: 800; color: #1E293B; }
+    .cal-stat-lbl { font-size: 11px; color: #94A3B8; margin-top: 2px; }
+
+    /* ── MOOD WEATHER ── */
+    #mood-wrap { max-width:480px; margin:12px auto 0; padding:0 16px; }
+    #mood-card { background:#1E293B; border-radius:14px; padding:14px 16px; display:flex; align-items:center; gap:12px; }
+    #mood-label { font-size:12px; color:#64748B; white-space:nowrap; }
+    #mood-btns { display:flex; gap:8px; flex:1; justify-content:flex-end; }
+    .mood-btn {
+      width:42px; height:42px; border-radius:12px; border:2px solid transparent;
+      background:#0F172A; font-size:22px; cursor:pointer; display:flex;
+      align-items:center; justify-content:center; transition:all 0.2s;
+    }
+    .mood-btn.selected { border-color:#60A5FA; background:#1E3A5F; transform:scale(1.12); }
+    .cal-cell .weather-dot { font-size:9px; position:absolute; top:2px; right:3px; line-height:1; }
+
+    /* ── CONFETTI ── */
+    @keyframes confetti-fall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(100vh) rotate(720deg);opacity:0} }
+    .confetti-piece { position:fixed; top:0; width:8px; height:8px; border-radius:2px; animation:confetti-fall 1.2s ease-in forwards; pointer-events:none; z-index:999; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div id="header-inner">
+    <div id="header-top">
+      <div>
+        <div id="eyebrow">DAILY ROUTINE</div>
+        <div id="title">今日のルーティン</div>
+        <div id="subtitle">—</div>
+      </div>
+      <div id="streak-badge">
+        <div id="streak-num">🔥 0</div>
+        <div id="streak-label">日連続</div>
+      </div>
+    </div>
+    <div id="progress-wrap">
+      <div id="progress-row">
+        <span>本日の進捗</span>
+        <span id="progress-pct" style="color:#94A3B8">0%</span>
+      </div>
+      <div id="progress-track"><div id="progress-bar"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN TABS -->
+<div id="main-tabs">
+  <div id="main-tab-inner">
+    <button class="main-tab-btn active" onclick="switchView('check')">☑️ 今日のチェック</button>
+    <button class="main-tab-btn" onclick="switchView('calendar')">📅 月次カレンダー</button>
+  </div>
+</div>
+
+<!-- ═══ CHECKLIST VIEW ═══ -->
+<div id="checklist-view">
+  <div id="sub-tabs">
+    <div id="sub-tab-inner">
+      <button class="tab-btn active-morning" onclick="setTab('morning')">☀️ 朝 <span id="morning-count">0/7</span></button>
+      <button class="tab-btn" onclick="setTab('night')">🌙 夜 <span id="night-count">0/6</span></button>
+    </div>
+  </div>
+  <div id="list"></div>
+  <!-- 心の天気 -->
+  <div id="mood-wrap">
+    <div id="mood-card">
+      <div id="mood-label">今日の心の天気</div>
+      <div id="mood-btns">
+        <button class="mood-btn" onclick="setMood('☀️')" id="mood-sun">☀️</button>
+        <button class="mood-btn" onclick="setMood('☁️')" id="mood-cloud">☁️</button>
+        <button class="mood-btn" onclick="setMood('☂️')" id="mood-rain">☂️</button>
+        <button class="mood-btn" onclick="setMood('🌀')" id="mood-storm">🌀</button>
+      </div>
+    </div>
+  </div>
+  <div id="actions">
+    <button class="action-btn" onclick="resetToday()">🔄 今日をリセット</button>
+  </div>
+</div>
+
+<!-- ═══ CALENDAR VIEW ═══ -->
+<div id="calendar-view">
+  <div id="cal-card">
+    <div id="cal-header">
+      <button class="cal-nav" onclick="moveMonth(-1)">‹</button>
+      <div id="cal-month-label">2026年7月</div>
+      <button class="cal-nav" onclick="moveMonth(1)">›</button>
+    </div>
+    <div id="cal-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#DCFCE7;color:#15803D">◎</div>100%</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#D1FAE5;color:#047857">○</div>80%+</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#FEF9C3;color:#A16207">△</div>50%+</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#FEE2E2;color:#B91C1C">―</div>50%未満</div>
+    </div>
+    <div id="cal-dow">
+      <div class="cal-dow-cell" style="color:#EF4444">日</div>
+      <div class="cal-dow-cell">月</div><div class="cal-dow-cell">火</div>
+      <div class="cal-dow-cell">水</div><div class="cal-dow-cell">木</div>
+      <div class="cal-dow-cell">金</div>
+      <div class="cal-dow-cell" style="color:#3B82F6">土</div>
+    </div>
+    <div id="cal-grid"></div>
+  </div>
+  <div id="cal-summary">
+    <div id="cal-summary-title">THIS MONTH</div>
+    <div id="cal-stats">
+      <div class="cal-stat"><div class="cal-stat-num" id="stat-perfect">0</div><div class="cal-stat-lbl">◎ 完璧</div></div>
+      <div class="cal-stat"><div class="cal-stat-num" id="stat-great">0</div><div class="cal-stat-lbl">○ 良好</div></div>
+      <div class="cal-stat"><div class="cal-stat-num" id="stat-streak">0</div><div class="cal-stat-lbl">🔥 連続</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ITEMS = [
+  { id:"shower",   time:"5:00",  icon:"🚿", title:"シャワー",             tag:"健康",    color:"#0EA5E9", period:"morning" },
+  { id:"squat",    time:"5:15",  icon:"🦷", title:"歯磨き×スクワット100回", tag:"健康",    color:"#22C55E", period:"morning" },
+  { id:"coffee",   time:"5:25",  icon:"☕", title:"コーヒーを淹れる",       tag:"メンタル", color:"#A16207", period:"morning" },
+  { id:"clean",    time:"5:35",  icon:"🧹", title:"5分間の掃除",           tag:"生産性",  color:"#6366F1", period:"morning" },
+  { id:"letter",   time:"5:40",  icon:"📜", title:"祖父からの手紙を読む",    tag:"メンタル", color:"#EC4899", period:"morning" },
+  { id:"schedule", time:"5:50",  icon:"📅", title:"スケジュール確認",        tag:"生産性",  color:"#3B82F6", period:"morning" },
+  { id:"reading",  time:"6:00",  icon:"📖", title:"読書50ページ",           tag:"学習",    color:"#8B5CF6", period:"morning" },
+  { id:"exercise", time:"20:00", icon:"🏃", title:"軽い運動",              tag:"健康",    color:"#22C55E", period:"night"   },
+  { id:"dinner",   time:"20:30", icon:"🍽️", title:"夕食",                 tag:"健康",    color:"#F97316", period:"night"   },
+  { id:"review",   time:"21:00", icon:"📝", title:"3行日記",               tag:"生産性",  color:"#3B82F6", period:"night"   },
+  { id:"study",    time:"21:20", icon:"📚", title:"自由学習・趣味",         tag:"学習",    color:"#8B5CF6", period:"night"   },
+  { id:"bath",     time:"21:50", icon:"🛁", title:"入浴",                 tag:"健康",    color:"#0EA5E9", period:"night"   },
+  { id:"detox",    time:"22:20", icon:"🌙", title:"デジタルデトックス",      tag:"メンタル", color:"#EC4899", period:"night"   },
+];
+
+const TAG = {
+  健康:    { bg:"#DCFCE722", text:"#22C55E" },
+  生産性:  { bg:"#DBEAFE22", text:"#60A5FA" },
+  学習:    { bg:"#EDE9FE22", text:"#A78BFA" },
+  メンタル: { bg:"#FCE7F322", text:"#F472B6" },
+};
+
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+}
+function gs(k,fb){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):fb; }catch{ return fb; } }
+function ss(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} }
+
+let tab       = "morning";
+let view      = "check";
+let calYear   = new Date().getFullYear();
+let calMonth  = new Date().getMonth(); // 0-indexed
+let checked   = gs("checked_"+todayKey(), {});
+let history   = gs("routine_history", {});
+let moods     = gs("routine_moods", {}); // key -> "☀️" etc
+
+// ── RENDER HEADER ──
+function renderHeader() {
+  const morningItems = ITEMS.filter(i=>i.period==="morning");
+  const nightItems   = ITEMS.filter(i=>i.period==="night");
+  const morningDone  = morningItems.filter(i=>checked[i.id]).length;
+  const nightDone    = nightItems.filter(i=>checked[i.id]).length;
+  const totalDone    = ITEMS.filter(i=>checked[i.id]).length;
+  const total        = ITEMS.length;
+  const pct          = Math.round(totalDone/total*100);
+  const allComplete  = totalDone === total;
+
+  document.getElementById("title").textContent = allComplete ? "🎉 完璧な一日！" : "今日のルーティン";
+  document.getElementById("subtitle").textContent = todayKey().replace(/-/g,"/") + " — " + totalDone + "/" + total + " 完了";
+
+  // streak
+  let streak = 0;
+  const sd = new Date();
+  while(true) {
+    const k = sd.getFullYear()+"-"+(sd.getMonth()+1)+"-"+sd.getDate();
+    const e = history[k];
+    if(e && e.done===e.total){ streak++; sd.setDate(sd.getDate()-1); } else break;
+  }
+  const badge = document.getElementById("streak-badge");
+  if(streak>0){ badge.style.display="block"; document.getElementById("streak-num").textContent="🔥 "+streak; }
+  else badge.style.display="none";
+
+  document.getElementById("progress-pct").textContent = pct+"%";
+  document.getElementById("progress-pct").style.color = pct===100?"#22C55E":"#94A3B8";
+  const bar = document.getElementById("progress-bar");
+  bar.style.width = pct+"%";
+  bar.style.background = pct===100?"linear-gradient(90deg,#22C55E,#4ADE80)":"linear-gradient(90deg,#3B82F6,#8B5CF6)";
+
+  document.getElementById("morning-count").textContent = morningDone+"/"+morningItems.length;
+  document.getElementById("night-count").textContent   = nightDone+"/"+nightItems.length;
+}
+
+// ── RENDER CHECKLIST ──
+function renderList() {
+  document.querySelectorAll(".tab-btn").forEach(b=>{ b.className="tab-btn"; });
+  document.querySelectorAll(".tab-btn")[tab==="morning"?0:1].className = "tab-btn active-"+tab;
+
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  ITEMS.filter(i=>i.period===tab).forEach(item=>{
+    const done = !!checked[item.id];
+    const tc = TAG[item.tag]||{bg:"#1E293B",text:"#94A3B8"};
+    const el = document.createElement("div");
+    el.className = "item"+(done?" done":"");
+    el.innerHTML = `
+      <div class="check">${done?"✓":""}</div>
+      <div class="item-icon">${item.icon}</div>
+      <div class="item-body">
+        <div class="item-title">${item.title}</div>
+        <div class="item-time">${item.time}</div>
+      </div>
+      <span class="item-tag" style="background:${tc.bg};color:${tc.text}">${item.tag}</span>
+    `;
+    el.addEventListener("click", ()=>toggle(item.id, el));
+    list.appendChild(el);
+  });
+}
+
+// ── RENDER CALENDAR ──
+function renderCalendar() {
+  const MONTHS = ["1月","2月","3月","4月","5月","6月","7月","8月","9月","10月","11月","12月"];
+  document.getElementById("cal-month-label").textContent = calYear+"年"+MONTHS[calMonth];
+
+  const today = new Date();
+  const todayY = today.getFullYear(), todayM = today.getMonth(), todayD = today.getDate();
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay(); // 0=Sun
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+
+  const grid = document.getElementById("cal-grid");
+  grid.innerHTML = "";
+
+  // grade from pct
+  function grade(pct) {
+    if(pct===100) return "perfect";
+    if(pct>=80)   return "great";
+    if(pct>=50)   return "ok";
+    return "low";
+  }
+  function mark(pct) {
+    if(pct===100) return "◎";
+    if(pct>=80)   return "○";
+    if(pct>=50)   return "△";
+    if(pct>0)     return "―";
+    return "";
+  }
+
+  // empty cells
+  for(let i=0;i<firstDay;i++){
+    const c=document.createElement("div"); c.className="cal-cell empty"; grid.appendChild(c);
+  }
+
+  let perfectCount=0, greatCount=0;
+
+  for(let d=1;d<=daysInMonth;d++){
+    const key = calYear+"-"+(calMonth+1)+"-"+d;
+    const e = history[key];
+    const pct = e && e.total>0 ? Math.round(e.done/e.total*100) : -1;
+    const isToday = calYear===todayY && calMonth===todayM && d===todayD;
+
+    const c = document.createElement("div");
+    let cls = "cal-cell";
+    if(pct>=0) cls += " grade-"+grade(pct);
+    if(isToday) cls += " today";
+    c.className = cls;
+
+    const m = pct>=0 ? mark(pct) : "";
+    const moodIcon = moods[key] || "";
+    c.innerHTML = `${m?`<div class="cal-mark">${m}</div>`:""}<div class="cal-num">${d}</div>${moodIcon?`<div class="weather-dot">${moodIcon}</div>`:""}`;
+
+    if(pct===100) perfectCount++;
+    else if(pct>=80) greatCount++;
+
+    grid.appendChild(c);
+  }
+
+  // streak calc
+  let streak=0;
+  const sd2=new Date();
+  while(true){
+    const k=sd2.getFullYear()+"-"+(sd2.getMonth()+1)+"-"+sd2.getDate();
+    const e=history[k];
+    if(e&&e.done===e.total){streak++;sd2.setDate(sd2.getDate()-1);}else break;
+  }
+
+  document.getElementById("stat-perfect").textContent = perfectCount;
+  document.getElementById("stat-great").textContent   = greatCount;
+  document.getElementById("stat-streak").textContent  = streak+"日";
+}
+
+// ── TOGGLE ──
+function toggle(id, el) {
+  const wasUnchecked = !checked[id];
+  checked[id] = !checked[id];
+  ss("checked_"+todayKey(), checked);
+  const h2 = gs("routine_history", {});
+  const totalDone = ITEMS.filter(i=>checked[i.id]).length;
+  h2[todayKey()] = { done: totalDone, total: ITEMS.length };
+  ss("routine_history", h2);
+  history = h2;
+  if(wasUnchecked && el){
+    el.classList.add("pop");
+    setTimeout(()=>el.classList.remove("pop"), 700);
+    if(totalDone===ITEMS.length) shootConfetti();
+  }
+  renderHeader();
+  renderList();
+}
+
+function setMood(m) {
+  const prev = moods[todayKey()];
+  moods[todayKey()] = (prev === m) ? null : m; // toggle off if same
+  ss("routine_moods", moods);
+  renderMood();
+  if(view==="calendar") renderCalendar();
+}
+
+function renderMood() {
+  const current = moods[todayKey()];
+  ["sun","cloud","rain","storm"].forEach(id=>{
+    document.getElementById("mood-"+id).classList.remove("selected");
+  });
+  if(current==="☀️") document.getElementById("mood-sun").classList.add("selected");
+  if(current==="☁️") document.getElementById("mood-cloud").classList.add("selected");
+  if(current==="☂️") document.getElementById("mood-rain").classList.add("selected");
+  if(current==="🌀") document.getElementById("mood-storm").classList.add("selected");
+}
+
+function setTab(t){ tab=t; renderList(); }
+
+function resetToday(){
+  if(confirm("今日のチェックをリセットしますか？")){
+    checked={}; ss("checked_"+todayKey(),{}); renderHeader(); renderList();
+  }
+}
+
+function switchView(v) {
+  view = v;
+  document.getElementById("checklist-view").style.display = v==="check" ? "block" : "none";
+  document.getElementById("calendar-view").style.display  = v==="calendar" ? "block" : "none";
+  document.querySelectorAll(".main-tab-btn").forEach((b,i)=>{
+    b.className = "main-tab-btn" + ((v==="check"&&i===0)||(v==="calendar"&&i===1) ? " active" : "");
+  });
+  if(v==="calendar") renderCalendar();
+}
+
+function moveMonth(dir){
+  calMonth += dir;
+  if(calMonth<0){ calMonth=11; calYear--; }
+  if(calMonth>11){ calMonth=0; calYear++; }
+  renderCalendar();
+}
+
+function shootConfetti(){
+  const colors=["#22C55E","#3B82F6","#F59E0B","#EC4899","#8B5CF6","#F97316"];
+  for(let i=0;i<30;i++){
+    const el=document.createElement("div");
+    el.className="confetti-piece";
+    el.style.left=Math.random()*100+"vw";
+    el.style.background=colors[Math.floor(Math.random()*colors.length)];
+    el.style.animationDelay=Math.random()*0.5+"s";
+    el.style.animationDuration=(0.9+Math.random()*0.6)+"s";
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),1800);
+  }
+}
+
+// init
+renderHeader();
+renderList();
+renderMood();
+</script>
+</body>
+</html>
